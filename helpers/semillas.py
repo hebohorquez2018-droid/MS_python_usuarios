@@ -1,9 +1,16 @@
-from sqlalchemy import select, text
+import logging
+from datetime import date
+
+from sqlalchemy import or_, select, text
 from sqlalchemy.orm import selectinload
 
+from config import settings
 from connections import SessionLocal
-from helpers.constantes import PERMISOS_INICIALES
-from models import NombreRol, Permiso, Rol
+from helpers.constantes import PERMISOS_INICIALES, EstadoUsuario
+from helpers.seguridad import hashear_contrasena
+from models import NombreRol, Permiso, Rol, Usuario
+
+logger = logging.getLogger("uvicorn.error")
 
 
 async def crear_roles_iniciales() -> None:
@@ -75,3 +82,60 @@ async def crear_vista_roles_permisos() -> None:
     async with SessionLocal() as db:
         await db.execute(text(_SQL_VISTA_ROLES_PERMISOS))
         await db.commit()
+
+
+async def crear_administrador_inicial() -> None:
+    """Crea un usuario Administrador con los datos ADMIN_* del .env, si no hay ninguno.
+
+    - Si ya existe al menos un usuario con rol Administrador, no hace nada.
+    - Si faltan ADMIN_EMAIL, ADMIN_CONTRASENA o ADMIN_NUMERO_DOCUMENTO, no lo crea.
+    - Si el correo o el documento ya los usa otro usuario, no lo crea (no
+      modifica usuarios existentes) y lo avisa en consola.
+    Debe ejecutarse después de crear_roles_iniciales().
+    """
+    async with SessionLocal() as db:
+        rol_admin = await db.scalar(select(Rol).where(Rol.nombre == NombreRol.ADMINISTRADOR))
+        hay_admin = await db.scalar(select(Usuario.usuario_id).where(Usuario.rol_id == rol_admin.rolID).limit(1))
+        if hay_admin:
+            return
+
+        if not (settings.ADMIN_EMAIL and settings.ADMIN_CONTRASENA and settings.ADMIN_NUMERO_DOCUMENTO):
+            logger.warning(
+                "No hay ningún Administrador y faltan ADMIN_EMAIL, ADMIN_CONTRASENA o "
+                "ADMIN_NUMERO_DOCUMENTO en el .env: no se creó el administrador inicial."
+            )
+            return
+
+        email = settings.ADMIN_EMAIL.strip().lower()
+        tipo = settings.ADMIN_TIPO_DOCUMENTO.strip().upper()
+        numero = settings.ADMIN_NUMERO_DOCUMENTO.strip().upper()
+        ocupado = await db.scalar(
+            select(Usuario.usuario_id).where(
+                or_(
+                    Usuario.email == email,
+                    (Usuario.tipo_documento == tipo) & (Usuario.numero_documento == numero),
+                )
+            ).limit(1)
+        )
+        if ocupado:
+            logger.warning(
+                "No se creó el administrador inicial: el correo o el documento del .env "
+                "ya pertenecen al usuario %s.", ocupado
+            )
+            return
+
+        db.add(
+            Usuario(
+                rol_id=rol_admin.rolID,
+                tipo_documento=tipo,
+                numero_documento=numero,
+                nombres_usuario=settings.ADMIN_NOMBRES,
+                apellidos_usuario=settings.ADMIN_APELLIDOS,
+                fecha_nacimiento=date(2000, 1, 1),  # obligatorio en la tabla; cuenta del sistema
+                email=email,
+                estado_usuario=EstadoUsuario.ACTIVO,
+                hashContrasena=await hashear_contrasena(settings.ADMIN_CONTRASENA),
+            )
+        )
+        await db.commit()
+        logger.info("Administrador inicial creado: %s", email)

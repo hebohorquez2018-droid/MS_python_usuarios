@@ -245,7 +245,6 @@ class UsuarioCambiarEstado(BaseModel):
     """Body del POST /usuarios/cambiar_estado_usuario. Los dos campos son obligatorios."""
 
     model_config = ConfigDict(extra="forbid", use_enum_values=True)
-
     usuario_id: int = Field(gt=0)
     estado_usuario: EstadoUsuario  # "Activo" o "Inactivo"
 

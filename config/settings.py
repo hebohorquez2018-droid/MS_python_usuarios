@@ -26,6 +26,15 @@ if not JWT_SECRET:
 JWT_ALGORITMO = "HS256"
 JWT_MINUTOS_EXPIRACION = int(os.getenv("JWT_MINUTOS_EXPIRACION", "60"))
 
+# Administrador inicial: lo crea la semilla al arrancar si no hay ningún Administrador.
+# Opcionales: si falta el correo o la contraseña, simplemente no se crea.
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL")
+ADMIN_CONTRASENA = os.getenv("ADMIN_CONTRASENA")
+ADMIN_TIPO_DOCUMENTO = os.getenv("ADMIN_TIPO_DOCUMENTO", "CC")
+ADMIN_NUMERO_DOCUMENTO = os.getenv("ADMIN_NUMERO_DOCUMENTO")
+ADMIN_NOMBRES = os.getenv("ADMIN_NOMBRES", "Administrador")
+ADMIN_APELLIDOS = os.getenv("ADMIN_APELLIDOS", "Sistema")
+
 # Login: tras MAX_INTENTOS fallidos la cuenta se bloquea MINUTOS_BLOQUEO minutos.
 MAX_INTENTOS = 3
 MINUTOS_BLOQUEO = 5

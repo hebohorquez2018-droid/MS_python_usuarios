@@ -8,6 +8,7 @@ import models  # noqa: F401  (registra todos los modelos antes de create_all)
 from config import settings
 from connections import Base, engine
 from helpers.semillas import (
+    crear_administrador_inicial,
     crear_permisos_iniciales,
     crear_roles_iniciales,
     crear_vista_roles_permisos,
@@ -38,6 +39,7 @@ async def lifespan(app: FastAPI):
     await crear_roles_iniciales()                          # Aprendiz, Instructor y Administrador
     await crear_permisos_iniciales()                       # permisos de los endpoints y sus roles
     await crear_vista_roles_permisos()                     # vista con nombres: qué rol tiene qué permiso
+    await crear_administrador_inicial()                    # admin del .env, si no hay ninguno
 
     logger.info(f"Microservicio corriendo en el puerto {settings.PORT}")
     yield
