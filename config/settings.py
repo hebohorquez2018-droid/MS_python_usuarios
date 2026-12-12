@@ -17,6 +17,15 @@ DB_NAME = os.getenv("DB_NAME")
 DB_USER = os.getenv("DB_USER")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 
+# JWT: clave con la que se firman los tokens y cuántos minutos duran.
+# Sin clave el microservicio no arranca: un token firmado con una clave vacía
+# o conocida lo podría falsificar cualquiera.
+JWT_SECRET = os.getenv("JWT_SECRET")
+if not JWT_SECRET:
+    raise RuntimeError("Falta JWT_SECRET en el archivo .env")
+JWT_ALGORITMO = "HS256"
+JWT_MINUTOS_EXPIRACION = int(os.getenv("JWT_MINUTOS_EXPIRACION", "60"))
+
 # Login: tras MAX_INTENTOS fallidos la cuenta se bloquea MINUTOS_BLOQUEO minutos.
 MAX_INTENTOS = 3
 MINUTOS_BLOQUEO = 5

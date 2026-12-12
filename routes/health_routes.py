@@ -1,12 +1,11 @@
-from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
+from fastapi import APIRouter
 
-from connections import get_db
+from connections import SesionBD
 from controllers import health_controller
 
 router = APIRouter(prefix="/api/usuarios/healthCheck", tags=["Health"])
 
 
 @router.get("/")
-def health_check(db: Session = Depends(get_db)):
-    return health_controller.health_check(db)
+async def health_check(db: SesionBD):
+    return await health_controller.health_check(db)

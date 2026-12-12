@@ -7,6 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from connections import Base
 
 if TYPE_CHECKING:  # solo para el editor; evita importaciones circulares al ejecutar
+    from models.permiso_model import Permiso
     from models.usuario_model import Usuario
 
 
@@ -52,3 +53,9 @@ class Rol(Base):
 
     # Relación inversa: rol.usuarios devuelve la lista de usuarios con este rol.
     usuarios: Mapped[list["Usuario"]] = relationship(back_populates="rol")
+
+    # rol.permisos -> lista de permisos del rol, a través de la tabla roles_permisos.
+    # secondary="roles_permisos": nombre de la tabla intermedia (models/permiso_model.py).
+    permisos: Mapped[list["Permiso"]] = relationship(
+        secondary="roles_permisos", back_populates="roles"
+    )
